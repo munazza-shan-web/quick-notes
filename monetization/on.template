@@ -1,0 +1,145 @@
+import 'package:flutter/material.dart';
+import 'package:google_mobile_ads/google_mobile_ads.dart';
+
+const bannerId = 'ca-app-pub-3940256099942544/6300978111';
+const fullId = 'ca-app-pub-3940256099942544/1033173712';
+const fullEnabled = bool.fromEnvironment('BACKUP_INTERSTITIAL');
+final allowed = ValueNotifier(false);
+final needsOptions = ValueNotifier(false);
+bool asked = false, shown = false;
+InterstitialAd? full;
+Future<void> refresh() async {
+  final info = ConsentInformation.instance;
+  needsOptions.value =
+      await info.getPrivacyOptionsRequirementStatus() ==
+      PrivacyOptionsRequirementStatus.required;
+  if (!await info.canRequestAds()) {
+    allowed.value = false;
+    full?.dispose();
+    full = null;
+    return;
+  }
+  await MobileAds.instance.initialize();
+  allowed.value = true;
+  if (fullEnabled && !shown && full == null) {
+    await InterstitialAd.load(
+      adUnitId: fullId,
+      request: const AdRequest(),
+      adLoadCallback: InterstitialAdLoadCallback(
+        onAdLoaded: (ad) {
+          if (!allowed.value || shown) {
+            ad.dispose();
+            return;
+          }
+          full = ad;
+          ad.fullScreenContentCallback = FullScreenContentCallback(
+            onAdDismissedFullScreenContent: (a) => a.dispose(),
+            onAdFailedToShowFullScreenContent: (a, _) => a.dispose(),
+          );
+        },
+        onAdFailedToLoad: (_) {
+          full = null;
+        },
+      ),
+    );
+  }
+}
+
+void backupFinished() {
+  final ad = full;
+  if (!allowed.value || shown || ad == null) return;
+  shown = true;
+  full = null;
+  ad.show();
+}
+
+Widget privacy() => ValueListenableBuilder<bool>(
+  valueListenable: needsOptions,
+  builder: (c, v, _) => v
+      ? ListTile(
+          title: const Text('Ad privacy'),
+          onTap: () {
+            allowed.value = false;
+            full?.dispose();
+            full = null;
+            ConsentForm.showPrivacyOptionsForm((_) => refresh());
+          },
+        )
+      : const SizedBox.shrink(),
+);
+Widget banner() => const _Placement();
+
+class _Placement extends StatefulWidget {
+  const _Placement();
+  @override
+  State<_Placement> createState() => _PlacementState();
+}
+
+class _PlacementState extends State<_Placement> {
+  @override
+  void initState() {
+    super.initState();
+    if (!asked) {
+      asked = true;
+      ConsentInformation.instance.requestConsentInfoUpdate(
+        ConsentRequestParameters(),
+        () {
+          ConsentForm.loadAndShowConsentFormIfRequired((_) => refresh());
+        },
+        (_) {
+          asked = false;
+        },
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext c) => ValueListenableBuilder<bool>(
+    valueListenable: allowed,
+    builder: (c, v, _) => v
+        ? LayoutBuilder(
+            builder: (c, b) =>
+                b.maxWidth >= 320 ? const _Banner() : const SizedBox.shrink(),
+          )
+        : const SizedBox.shrink(),
+  );
+}
+
+class _Banner extends StatefulWidget {
+  const _Banner();
+  @override
+  State<_Banner> createState() => _BannerState();
+}
+
+class _BannerState extends State<_Banner> {
+  late final BannerAd ad;
+  bool loaded = false;
+  @override
+  void initState() {
+    super.initState();
+    ad = BannerAd(
+      size: AdSize.banner,
+      adUnitId: bannerId,
+      request: const AdRequest(),
+      listener: BannerAdListener(
+        onAdLoaded: (_) {
+          if (mounted) setState(() => loaded = true);
+        },
+        onAdFailedToLoad: (_, error) {},
+      ),
+    )..load();
+  }
+
+  @override
+  void dispose() {
+    ad.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => loaded
+      ? Center(
+          child: SizedBox(width: 320, height: 50, child: AdWidget(ad: ad)),
+        )
+      : const SizedBox.shrink();
+}

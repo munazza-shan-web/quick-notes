@@ -1,0 +1,4 @@
+storeFile=C:/Users/YOUR_WINDOWS_USER/quick-notes-upload.jks
+storePassword=REPLACE_LOCALLY
+keyAlias=upload
+keyPassword=REPLACE_LOCALLY

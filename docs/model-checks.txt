@@ -1,0 +1,18 @@
+PASS pin priority
+PASS task search
+PASS body and category
+PASS favorite
+PASS type filters
+PASS progress
+PASS uncheck
+PASS archive
+PASS trash
+PASS rename in trash
+PASS category fallback
+PASS restore and sort
+PASS full JSON round trip
+PASS reject missing format
+PASS reject missing categories
+PASS reject missing entries
+PASS reject missing font
+PASS reject missing order

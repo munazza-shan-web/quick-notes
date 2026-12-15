@@ -1,0 +1,30 @@
+Effective date [Effective date]
+Publisher [Developer name]
+
+Agreement and use
+
+By using Quick Notes & Checklist you agree to these terms. If you disagree, stop using the application. If you cannot legally accept these terms alone, obtain consent from a parent or guardian. You may install and use the app for lawful personal or work organization.
+
+Your responsibilities
+
+You retain rights to your content. Ensure you have permission to store and share it. Do not violate the rights of others, interfere with the app or use it unlawfully. Protect your device and any exported files. This app is not designed as a secure vault or the only record of critical information.
+
+Storage and backups
+
+Records are kept locally. There is no account-based recovery service. Make regular backups and verify them before replacing data, clearing storage, uninstalling or changing devices. Restoring replaces the entire library and preferences. Device damage, storage failures or interruptions can cause loss. You are responsible for maintaining independent copies.
+
+Ownership and third parties
+
+The publisher and respective licensors retain rights to the app, artwork, branding and software. You receive a limited, nonexclusive right to use the app. Do not redistribute protected materials without permission except as applicable law or open-source licenses allow. Third-party keyboards, file providers, email, sharing services and optional Google advertising services have their own terms and policies. Review them before use.
+
+Availability and liability
+
+We aim for reliable operation but cannot promise uninterrupted, error-free service. To the extent permitted by law, the app is provided as available without additional warranties and the publisher excludes liability for indirect or consequential losses including lost profits or data. Nothing excludes liability or consumer protections that cannot lawfully be limited.
+
+Termination and changes
+
+You may stop using the app at any time. We may end permission for material breaches where lawful, change features or discontinue distribution and support. Back up before removal. Updated terms will be posted with a revised effective date and additional notice where required. If you do not accept changes, discontinue use. Applicable mandatory local rights remain in force.
+
+Contact
+
+For questions contact [Developer name] at support@example.com.
