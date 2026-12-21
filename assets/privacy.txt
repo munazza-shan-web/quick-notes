@@ -3,7 +3,7 @@ Publisher [Developer name]
 
 Information on your device
 
-Quick Notes & Checklist requires no account. Notes, titles, checklist items, dates, folders, categories, preferences and flags are stored in an app-private SQLite database on Android or local browser storage in the Chrome preview. Content can include personal information you choose to enter. We do not send that library to a developer server or sell your notes. The standard edition contains no ads or analytics SDK.
+Quick Notes & Checklist requires no account. Notes, titles, checklist items, dates, folders, categories, preferences and flags are stored in an app-private SQLite database on Android and iOS or local browser storage in the Chrome preview. Content can include personal information you choose to enter. We do not send that library to a developer server or sell your notes. The standard edition contains no ads or analytics SDK.
 
 Actions you control
 
@@ -15,7 +15,7 @@ Only builds with advertising enabled use Google Mobile Ads and its consent tools
 
 Control, retention and security
 
-Review, correct, export or delete content in the app. Deleted items remain recoverable until you delete them permanently. Clearing app data or uninstalling normally removes the private database. Device migration mechanisms may vary. Delete exported files, shared copies and provider backups separately. Permanent deletion removes access through this app and does not guarantee forensic erasure. File selection may create temporary app cache copies. Android app isolation provides protection, but this app adds no independent encryption or password. Use a device lock and protect plain-text exports. No system is entirely secure.
+Review, correct, export or delete content in the app. Deleted items remain recoverable until you delete them permanently. Clearing app data or uninstalling normally removes the private database. Device migration mechanisms may vary. Delete exported files, shared copies and provider backups separately. Permanent deletion removes access through this app and does not guarantee forensic erasure. File selection may create temporary app cache copies. Android and iOS app isolation provides protection, but this app adds no independent encryption or password. Use a device lock and protect plain-text exports. No system is entirely secure.
 
 Children and rights
 

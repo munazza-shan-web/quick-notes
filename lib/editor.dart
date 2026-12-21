@@ -36,8 +36,16 @@ Widget actions(BuildContext c, Entry e, bool editor) => PopupMenuButton<String>(
           toast('Copied');
           return;
         case 'Share':
+          // iPad presents the share sheet as an anchored popover.
+          final box = c.findRenderObject() as RenderBox?;
           await SharePlus.instance.share(
-            ShareParams(text: e.plain, subject: e.name),
+            ShareParams(
+              text: e.plain,
+              subject: e.name,
+              sharePositionOrigin: box == null
+                  ? null
+                  : box.localToGlobal(Offset.zero) & box.size,
+            ),
           );
           return;
         case 'Export text':
