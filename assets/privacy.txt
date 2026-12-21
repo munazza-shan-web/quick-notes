@@ -1,26 +1,26 @@
-Effective date [Effective date]
-Publisher [Developer name]
+QuickNotesByUs (QuickNotes)
+Publisher: Center for Design Institute
+Effective December 21, 2026
 
-Information on your device
+What stays on your device
 
-Quick Notes & Checklist requires no account. Notes, titles, checklist items, dates, folders, categories, preferences and flags are stored in an app-private SQLite database on Android and iOS or local browser storage in the Chrome preview. Content can include personal information you choose to enter. We do not send that library to a developer server or sell your notes. The standard edition contains no ads or analytics SDK.
+QuickNotes works offline without an account. It stores your notes, checklists, categories and settings in a local SQLite database on iOS and Android. The browser version uses local browser storage. The app does not send your library to us. This release has no advertising, tracking, analytics or third-party crash reporting.
 
-Actions you control
+Backups and sharing
 
-Sharing transfers selected text to an app you choose. Copying places it on the system clipboard. Your keyboard, clipboard service, file provider or sharing app may process this information under its own policies. A file provider may synchronize exports to the cloud. Emailing support sends your address, message and any attachments to us via email providers. We use these to respond and investigate reported issues, keeping correspondence only as needed for support and legal obligations. Avoid including private notes.
+You choose when to export a note, create a JSON backup, copy text or share it with another app. A backup includes preferences and all entries, even archived and recently deleted items. Exports are unencrypted. Keep them in a private location. QuickNotes adds no separate password or encryption to the local database.
 
-Advertising edition
+Device backups, cloud file providers, keyboards, the clipboard and apps you choose may store or sync information under their own policies. QuickNotes does not run a cloud sync service.
 
-Only builds with advertising enabled use Google Mobile Ads and its consent tools. Google and advertising partners may process IP address, approximate location, device or advertising identifiers, interactions and diagnostics to deliver and measure ads, prevent fraud and, where permitted, personalize ads. We do not supply note text for targeting. Where available, review or change consent in Settings under Ad privacy. See https://policies.google.com/privacy and https://policies.google.com/technologies/partner-sites for Google’s practices, international processing and retention.
+Your choices
 
-Control, retention and security
+You can edit or delete items. To remove an item from the library permanently, delete it from Recently deleted. Restoring a backup replaces the current library and preferences. Removing the app or clearing browser storage may erase local data. Manage exported copies and device backups separately.
 
-Review, correct, export or delete content in the app. Deleted items remain recoverable until you delete them permanently. Clearing app data or uninstalling normally removes the private database. Device migration mechanisms may vary. Delete exported files, shared copies and provider backups separately. Permanent deletion removes access through this app and does not guarantee forensic erasure. File selection may create temporary app cache copies. Android and iOS app isolation provides protection, but this app adds no independent encryption or password. Use a device lock and protect plain-text exports. No system is entirely secure.
+Websites and support
 
-Children and rights
+Opening an official link connects your browser to AppSubmit. AppSubmit counts website visits without cookies using the referring site, approximate country from your time zone and device type. The app does not attach your notes or backups. If you submit the support form, your email address and message go to support so we can reply. Avoid including private notes.
 
-This general productivity tool is not directed to children under 13. We do not knowingly solicit their personal information. Guardians may contact us about any concern. Depending on your jurisdiction you may request access, correction, deletion, restriction or portability of information we hold, object to processing, withdraw consent or complain to a local authority. We cannot retrieve local notes remotely.
+Open Settings > About us for the online policy and support form.
 
-Updates and contact
-
-We will publish revisions here and on the hosted policy with a new date and provide additional notice when required. For questions or requests contact [Developer name] at support@example.com.
+https://appsubmit.io/a/quicknotesbyus/privacy
+https://appsubmit.io/a/quicknotesbyus/support

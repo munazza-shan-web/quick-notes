@@ -13,9 +13,8 @@ part 'library.dart';
 part 'editor.dart';
 part 'settings.dart';
 
-const brand = 'Quick Notes & Checklist',
-    email = 'support@example.com',
-    author = '[Developer name]',
+const brand = 'QuickNotes',
+    author = 'Center for Design Institute',
     version = '1.0.0';
 const pages = ['Home', 'Notes', 'Checklists', 'Settings'];
 const icons = [

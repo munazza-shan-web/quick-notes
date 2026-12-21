@@ -147,25 +147,39 @@ class _Settings extends State<Settings> {
   );
 }
 
+const officialPages = {
+  'Privacy Policy': 'https://appsubmit.io/a/quicknotesbyus/privacy',
+  'Terms of Use': 'https://appsubmit.io/a/quicknotesbyus/terms',
+  'Support': 'https://appsubmit.io/a/quicknotesbyus/support',
+};
+
+Future<void> openOfficialPage(BuildContext context, String url) async {
+  try {
+    if (await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication)) {
+      return;
+    }
+  } catch (_) {
+    // Keep the address accessible when a browser is unavailable.
+  }
+  if (!context.mounted) return;
+  await showDialog<void>(
+    context: context,
+    builder: (context) => AlertDialog(
+      title: const Text('Could not open the browser'),
+      content: SelectableText(url),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Close'),
+        ),
+      ],
+    ),
+  );
+}
+
 class Info extends StatelessWidget {
   const Info(this.page, {super.key});
   final String page;
-  Future<void> mail(String subject) async {
-    try {
-      if (await launchUrl(
-        Uri(
-          scheme: 'mailto',
-          path: email,
-          query: 'subject=${Uri.encodeComponent("$brand — $subject")}',
-        ),
-        mode: LaunchMode.externalApplication,
-      ))
-        return;
-    } catch (_) {}
-    await Clipboard.setData(const ClipboardData(text: email));
-    toast('No mail app available. Address copied.');
-  }
-
   @override
   Widget build(BuildContext c) {
     final about = page == information.first, contact = page == information.last;
@@ -179,25 +193,37 @@ class Info extends StatelessWidget {
               Center(child: logo()),
               heading(brand),
               if (about || contact) ...[
+                const Text('App Store: QuickNotesByUs'),
                 const Text('Version $version · $author'),
                 if (about) ...[
                   const SizedBox(height: 20),
                   const Text(
                     'Keep thoughts and tasks together. Use categories to separate projects, pin what matters today, and take your library with you using a local backup.',
                   ),
+                  for (final entry in officialPages.entries)
+                    ListTile(
+                      leading: const Icon(Icons.open_in_new),
+                      title: Text(entry.key),
+                      subtitle: const Text('Opens in your browser'),
+                      onTap: () => openOfficialPage(c, entry.value),
+                    ),
                   for (final s in information.skip(1))
                     link(c, s, Icons.arrow_outward, () => push(c, Info(s))),
                 ] else ...[
                   const SizedBox(height: 24),
-                  const SelectableText(email),
+                  const Text(
+                    'Send a support request or feedback through our website. Include your email for a reply.',
+                  ),
                   const SizedBox(height: 16),
                   FilledButton.icon(
-                    onPressed: () => mail('Support request'),
-                    icon: const Icon(Icons.mail_outline),
+                    onPressed: () =>
+                        openOfficialPage(c, officialPages['Support']!),
+                    icon: const Icon(Icons.open_in_new),
                     label: const Text('Contact support'),
                   ),
                   OutlinedButton(
-                    onPressed: () => mail('Feedback'),
+                    onPressed: () =>
+                        openOfficialPage(c, officialPages['Support']!),
                     child: const Text('Send feedback'),
                   ),
                 ],
