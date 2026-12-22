@@ -1,55 +1,45 @@
-# QuickNotes App Store screenshots
+# QuickNotes simulator screenshots
 
-Keep this automation on `automation/ios-screenshots`. The root YAML on
-this branch is independent of the release configuration on main.
+In Codemagic, open QuickNotes, choose **Start new build**, select
+`automation/ios-screenshots`, and choose **QuickNotes App Store screenshots**
+from the branch YAML. Use the latest commit, not a rebuild of the previous
+failed commit. No signing, distribution or upload step is involved.
 
-1. Open QuickNotes in Codemagic and choose **Start new build**.
-2. Select branch **automation/ios-screenshots** and the **codemagic.yaml**
-   configuration if prompted. Choose **QuickNotes App Store screenshots**
-   (workflow ID `ios-screenshots`). If only release workflows appear, refresh
-   the branch list and check the selected branch before proceeding.
-3. Choose **Start new build** in the dialog. No signing credentials are needed.
-4. In the completed build's **Artifacts**, download **QuickNotes-screenshots.zip**.
-   The archive includes the original PNGs and **dimensions.txt**. The individual
-   PNGs and dimension report are also declared as artifacts.
+The [Codemagic Xcode 16.4 image](https://docs.codemagic.io/specs-macos/xcode-16-4/)
+lists both iPhone 16 Pro Max and iPad Pro 13-inch (M4) on iOS 18.5.
+The host checks the selected Xcode, simulator SDK, runtime and both available
+destinations before booting. It never creates a device or switches models.
 
-The simulator-only Dart entry point uses an in-memory journal and the real
-NotesApp. It opens dashboard, note, checklists, checklist, categories, search
-and settings. Each scene starts a fresh process with a unique readiness marker.
-The capture script creates temporary iPhone 16 Pro Max and iPad Pro 13-inch
-simulators and removes only those simulators when finished. It requires a
-compatible Xcode iOS runtime for both models. A missing model, render timeout,
-or unexpected portrait size fails the workflow. No images are resized.
+Flutter drive runs integration_test/screenshots_test.dart once per simulator.
+The test starts NotesApp with an in-memory journal, uses the UI, checks the
+current route and visible content, then calls the iOS integration_test plugin
+to capture a native PNG. The Dart driver saves the bytes unchanged. Python
+validates PNG dimensions with both the image header and macOS sips.
 
-## Local reproduction on macOS
+Download QuickNotes-screenshots.zip from Artifacts. Expect seven 1320 x 2868
+phone PNGs and seven 2064 x 2752 tablet PNGs, plus dimensions.txt. Review
+the images for visual quality before using them.
 
-Use Flutter 3.47.7 with Xcode, iOS simulator runtimes, CocoaPods and Python 3.
-Run from the repository root.
+## Troubleshooting
+
+Check diagnostics/checks.log, capture.log and simulators.json first.
+Each device gets a Flutter log and a live simulator log. During Flutter drive
+the host periodically replaces a diagnostic live PNG and attempts a final
+failure PNG on error. A scene assertion failure also requests a native
+failure capture via the integration-test driver. Diagnostic images and logs
+are separate artifacts and never enter the screenshot ZIP. A device that
+cannot boot cannot supply screenshots. A failure on one device does not skip
+the other device after preflight succeeds.
+
+## Local reproduction
+
+On macOS use Xcode 16.4, iOS 18.5, both named simulator devices, Flutter
+3.47.7, CocoaPods and Python 3. Run from the repository root.
 
 ```sh
+python3 -B tool/test_capture_ios.py
 flutter pub get
 flutter analyze --no-pub
 flutter test --no-pub
-flutter build ios --simulator --debug --no-pub --target=tool/screenshots.dart
 python3 -u tool/capture_ios.py
 ```
-
-Check the seven 1320 x 2868 phone PNGs and seven 2064 x 2752 tablet PNGs
-under `screenshots/`. Review them for unexpected system dialogs before use.
-There is no publishing step.
-
-## Troubleshooting a failed capture
-
-Open the diagnostics artifacts for the affected device and scene. The console
-log should show the Dart entry point, process ID, resolved directory, scene,
-token, START, first rasterized frame and READY. The script sends the scene,
-token and Documents path through SIMCTL_CHILD_ environment variables and
-also writes a request in the installed app's data container. Flutter checks
-the request against any supplied values before acknowledging it.
-
-If the process exits or the scene does not render, the workflow attempts
-to save a separate diagnostic PNG and simulator system log before teardown.
-A START without READY points to a Flutter startup or scene problem. No entry
-log suggests checking the native launch and build target first. Diagnostic
-files are excluded from the App Store ZIP. Run the host protocol tests with
-`python3 -B tool/test_capture_ios.py` without booting a simulator.

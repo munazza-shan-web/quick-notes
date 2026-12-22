@@ -1,46 +1,46 @@
-"""Capture the installed simulator app without scaling or editing its pixels."""
+"""Run Flutter integration tests on Codemagic's preinstalled iOS destinations."""
 import json
 import os
 from pathlib import Path
-import plistlib
+import shlex
 import struct
 import subprocess
-import time
-import uuid
+import traceback
 import zipfile
 
-APP = Path("build/ios/iphonesimulator/Runner.app")
 OUT = Path("screenshots")
+DIAG = OUT / "diagnostics"
 SCENES = ("dashboard", "note", "checklists", "checklist", "categories", "search", "settings")
 MODELS = (
     ("iPhone 16 Pro Max", "iphone-16-pro-max", (1320, 2868)),
-    ("iPad Pro 13-inch", "ipad-pro-13", (2064, 2752)),
+    ("iPad Pro 13-inch (M4)", "ipad-pro-13", (2064, 2752)),
 )
+RUNTIME = "com.apple.CoreSimulator.SimRuntime.iOS-18-5"
 
 
-def sim(*args, env=None, timeout=120):
-    return subprocess.check_output(
-        ["xcrun", "simctl", *args], text=True, env=env, timeout=timeout
-    ).strip()
+def command(*args, timeout=90):
+    print("+", shlex.join(args), flush=True)
+    return subprocess.check_output(args, text=True, timeout=timeout).strip()
 
 
-def create(model):
-    catalog = json.loads(sim("list", "--json"))
-    types = [d for d in catalog["devicetypes"]
-             if d["name"] == model or d["name"].startswith(model + " (M")]
-    runtimes = sorted(
-        [r for r in catalog["runtimes"] if r["isAvailable"] and r["name"].startswith("iOS ")],
-        key=lambda r: tuple(map(int, r["version"].split("."))), reverse=True,
-    )
-    for runtime in runtimes:
-        for device in sorted(types, key=lambda d: d["name"], reverse=True):
-            try:
-                udid = sim("create", "QuickNotes " + model, device["identifier"], runtime["identifier"])
-                print(device["name"], runtime["name"], udid)
-                return udid
-            except subprocess.CalledProcessError:
-                continue  # Try the next compatible device/runtime pair.
-    raise RuntimeError(f"Cannot create {model}. Check xcrun simctl list and installed iOS runtimes.")
+def sim(*args, timeout=90):
+    return command("xcrun", "simctl", *args, timeout=timeout)
+
+
+def destinations(catalog, xcode, sdk):
+    if xcode.splitlines()[0] != "Xcode 16.4" or sdk != "18.5":
+        raise RuntimeError(f"Expected Xcode 16.4 / simulator SDK 18.5, found {xcode} / {sdk}")
+    if not any(r["identifier"] == RUNTIME and r["isAvailable"] for r in catalog["runtimes"]):
+        raise RuntimeError("iOS 18.5 simulator runtime unavailable")
+    devices = catalog["devices"].get(RUNTIME, [])
+    selected = []
+    for model, folder, size in MODELS:
+        device = next((d for d in devices if d["name"] == model and d["isAvailable"]), None)
+        if device is None:
+            raise RuntimeError(f"Missing {model} on iOS 18.5. See simulator inventory.")
+        print("Selected", model, RUNTIME, device["udid"])
+        selected.append((device, folder, size))
+    return selected
 
 
 def verify(path, expected):
@@ -51,116 +51,103 @@ def verify(path, expected):
     size = struct.unpack(">II", header[16:24])
     if size != expected:
         raise ValueError(f"{path}: got {size}, expected {expected}")
-    # Decode the original file as a second integrity check.
-    subprocess.run(["sips", "-g", "pixelWidth", "-g", "pixelHeight", str(path)], check=True)
+    info = command("sips", "-g", "pixelWidth", "-g", "pixelHeight", str(path))
+    if f"pixelWidth: {size[0]}" not in info or f"pixelHeight: {size[1]}" not in info:
+        raise ValueError(info)
     return f"{path.relative_to(OUT)} {size[0]} x {size[1]}"
 
 
-def wait_ready(process, marker, scene, token, log, timeout=60):
-    deadline = time.monotonic() + timeout
-    last = None
-    while time.monotonic() < deadline:
-        if process.poll() is not None:
-            raise RuntimeError(f"{scene}: simulator console exited ({process.returncode})")
-        if marker.is_file():
-            state = marker.read_text()
-            if state != last:
-                print(scene, state)
-                last = state
-            if state.startswith("ERROR"):
-                raise RuntimeError(state)
-            if state == f"READY {scene} {token}":
-                return
-        if "] ERROR " in log.read_text(errors="replace"):
-            raise RuntimeError(f"{scene}: Flutter reported an error, see {log}")
-        time.sleep(0.25)
-    raise TimeoutError(f"{scene}: no ready signal at {marker}, last state={last!r}")
-
-
-def diagnose(udid, prefix, log, error):
-    print(error, log.read_text(errors="replace")[-5000:])
+def diagnostic(udid, folder, stage):
     try:
-        sim("io", udid, "screenshot", "--type=png", str(prefix.with_suffix(".png")), timeout=15)
-    except (OSError, subprocess.SubprocessError) as exc:
-        print("Diagnostic capture failed:", exc)
-    try:
-        events = sim("spawn", udid, "log", "show", "--last", "2m", "--style", "compact",
-                     "--predicate", 'process == "Runner" OR eventMessage CONTAINS "com.quicknotes.mobileapp"',
-                     timeout=25)
-        prefix.with_suffix(".system.log").write_text(events)
-    except (OSError, subprocess.SubprocessError) as exc:
-        print("Simulator log unavailable:", exc)
+        path = DIAG / f"{folder}-{stage}.png"
+        sim("io", udid, "screenshot", "--type=png", str(path.resolve()), timeout=10)
+    except (OSError, subprocess.SubprocessError) as error:
+        print("Diagnostic screenshot unavailable:", error)
 
 
-def capture_scene(udid, bundle, path, size, scene):
-    # Resolve the installed app's data sandbox, never the .app bundle or host temp.
-    directory = Path(sim("get_app_container", udid, bundle, "data")) / "Documents"
-    directory.mkdir(exist_ok=True)
-    token = uuid.uuid4().hex
-    marker = directory / ("qn-" + token)
-    (directory / "qn-request").write_text(f"{scene}\n{token}\n")
-    env = dict(os.environ, SIMCTL_CHILD_QN_SCENE=scene, SIMCTL_CHILD_QN_TOKEN=token,
-               SIMCTL_CHILD_QN_DIR=str(directory))
-    prefix = (OUT / "diagnostics" / f"{path.parent.name}-{scene}").resolve()
-    prefix.parent.mkdir(parents=True, exist_ok=True)
-    log = prefix.with_suffix(".log")
-    print(f"Launching {scene} on {udid}, marker={marker}")
-    with log.open("w") as output:
-        process = subprocess.Popen(
-            ["xcrun", "simctl", "launch", "--console", "--terminate-running-process", udid, bundle],
-            env=env, stdout=output, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
-        )
+def drive(udid, folder):
+    # Stream live logs instead of waiting for a historical log query after failure.
+    args = ["flutter", "drive", "-d", udid, "--no-pub",
+            "--driver=test_driver/screenshots.dart", "--target=integration_test/screenshots_test.dart"]
+    logs = ["xcrun", "simctl", "spawn", udid, "log", "stream", "--style", "compact",
+            "--predicate", 'process == "Runner" OR eventMessage CONTAINS "com.quicknotes.mobileapp"']
+    with (DIAG / f"{folder}-system.log").open("w") as system, \
+            (DIAG / f"{folder}-flutter.log").open("w") as flutter:
+        print("+", shlex.join(logs))
+        stream = subprocess.Popen(logs, stdout=system, stderr=subprocess.STDOUT)
         try:
-            wait_ready(process, marker, scene, token, log)
-            time.sleep(0.5)  # Allow the simulator compositor to present the confirmed frame.
-            wait_ready(process, marker, scene, token, log, timeout=1)
-            sim("io", udid, "screenshot", "--type=png", "--mask=ignored", str(path.resolve()))
-            print(verify(path, size))
-        except Exception as exc:
-            diagnose(udid, prefix, log, exc)
-            raise
-        finally:
-            if process.poll() is None:
-                subprocess.run(["xcrun", "simctl", "terminate", udid, bundle], check=False)
+            print("+", shlex.join(args))
+            with subprocess.Popen(args, stdout=flutter, stderr=subprocess.STDOUT,
+                                  env=dict(os.environ, QN_OUTPUT=folder)) as runner:
+                # Preserve the most recent live simulator view even if Flutter exits on error.
                 try:
-                    process.wait(timeout=5)
+                    for _ in range(90):
+                        try:
+                            code = runner.wait(timeout=10)
+                            if code:
+                                raise subprocess.CalledProcessError(code, args)
+                            return
+                        except subprocess.TimeoutExpired:
+                            diagnostic(udid, folder, "live")
+                    raise TimeoutError("Flutter drive exceeded its execution budget")
+                finally:
+                    if runner.poll() is None:
+                        runner.kill()
+        finally:
+            if stream.poll() is None:
+                stream.terminate()
+                try:
+                    stream.wait(timeout=4)
                 except subprocess.TimeoutExpired:
-                    process.kill()
-                    process.wait()
+                    stream.kill()
+                    stream.wait()
+            print(Path(flutter.name).read_text(errors="replace")[-3500:])
 
 
-def capture(bundle, model, folder, size):
-    udid = create(model)
-    try:
+def capture(device, folder, size):
+    udid = device["udid"]
+    boot = device["state"] != "Booted"
+    if boot:
         sim("boot", udid)
+    try:
         sim("bootstatus", udid, "-b", timeout=300)
         sim("ui", udid, "appearance", "light")
-        sim("status_bar", udid, "override", "--time", "9:41", "--batteryLevel", "100",
-            "--batteryState", "charged", "--wifiBars", "3")
-        sim("install", udid, str(APP.resolve()))
-        directory = OUT / folder
-        directory.mkdir(parents=True, exist_ok=True)
+        drive(udid, folder)
+        results = []
         for index, scene in enumerate(SCENES, 1):
-            path = directory / f"{index:02d}-{scene}.png"
-            capture_scene(udid, bundle, path, size, scene)
+            path = OUT / folder / f"{index:02d}-{scene}.png"
+            results.append((path, verify(path, size)))
+        return results
+    except Exception:
+        diagnostic(udid, folder, "failure")
+        raise
     finally:
-        # Only clean up this run's newly created simulator.
-        for action in ("shutdown", "delete"):
-            subprocess.run(["xcrun", "simctl", action, udid], check=False)
+        if boot:
+            subprocess.run(["xcrun", "simctl", "shutdown", udid], check=False, timeout=60)
 
 
 def main():
-    bundle = plistlib.loads((APP / "Info.plist").read_bytes())["CFBundleIdentifier"]
-    if bundle != "com.quicknotes.mobileapp":
-        raise ValueError(f"Unexpected app {bundle}")
-    for model, folder, size in MODELS:
-        capture(bundle, model, folder, size)
-    files = [(OUT / folder / f"{i:02d}-{scene}.png", size)
-             for _, folder, size in MODELS for i, scene in enumerate(SCENES, 1)]
+    DIAG.mkdir(parents=True, exist_ok=True)
+    xcode = command("xcodebuild", "-version")
+    sdk = command("xcrun", "--sdk", "iphonesimulator", "--show-sdk-version")
+    print(xcode, "simulator SDK", sdk)
+    inventory = sim("list", "--json")
+    (DIAG / "simulators.json").write_text(inventory)
+    selected = destinations(json.loads(inventory), xcode, sdk)
+    results = []
+    failures = []
+    for device, folder, size in selected:
+        try:
+            results.extend(capture(device, folder, size))
+        except Exception:
+            traceback.print_exc()
+            failures.append(folder)
     report = OUT / "dimensions.txt"
-    report.write_text("".join(verify(path, size) + "\n" for path, size in files))
+    report.write_text("".join(line + "\n" for _, line in results))
+    if failures or len(results) != 14:
+        raise RuntimeError(f"Screenshot validation incomplete: {failures}, see {DIAG}")
     with zipfile.ZipFile(OUT / "QuickNotes-screenshots.zip", "w") as archive:
-        for path, _ in files:
+        for path, _ in results:
             archive.write(path, path.relative_to(OUT))
         archive.write(report, report.name)
 

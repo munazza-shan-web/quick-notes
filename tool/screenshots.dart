@@ -1,5 +1,5 @@
 // Simulator-only entry point. The production entry point never imports this.
-import 'dart:io';
+import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter/material.dart';
 import 'package:quick_notes/main.dart' as app;
 import 'package:quick_notes/store.dart';
@@ -101,204 +101,77 @@ Journal examples() {
   return journal;
 }
 
-// Interact with the real navigation and text field callbacks.
-Element elementOf<T extends Widget>() {
-  Element? result;
-  void visit(Element node) {
-    if (node.widget is T) result = node;
-    if (result == null) node.visitChildren(visit);
+// Both the simulator and local regression tests exercise these same gestures.
+Future<void> openScene(WidgetTester tester, String scene) async {
+  app.store = Store(examples(), (_) async {});
+  await tester.pumpWidget(const app.NotesApp());
+  await tester.pumpAndSettle();
+
+  Future<void> tap(Finder target) async {
+    await tester.tap(target);
+    await tester.pumpAndSettle();
   }
 
-  visit(WidgetsBinding.instance.rootElement!);
-  return result ?? (throw StateError('Missing $T'));
-}
-
-void selectScene(String scene) {
-  final nav = elementOf<NavigationBar>().widget as NavigationBar;
-  final routeContext = elementOf<Scaffold>();
   switch (scene) {
     case 'dashboard':
-      return;
-    case 'checklists':
-      nav.onDestinationSelected!(2);
-    case 'settings':
-      nav.onDestinationSelected!(3);
+      break;
     case 'note':
-      app.push(routeContext, app.Editor(app.book.entries.first));
+      await tap(find.text('Weekend in Portland'));
+    case 'checklists':
     case 'checklist':
-      app.push(routeContext, app.Editor(app.book.entries[1]));
+      await tap(find.byIcon(Icons.checklist_rounded));
+      if (scene == 'checklist') await tap(find.text('Weekend packing list'));
     case 'categories':
-      app.push(routeContext, const app.Categories());
+      await tap(find.byTooltip('Collections'));
+      await tap(find.widgetWithText(PopupMenuItem<String>, 'Categories'));
     case 'search':
-      app.push(routeContext, const app.Library('Search'));
+      await tap(find.byTooltip('Search'));
+      await tester.enterText(find.byType(TextField), 'Weekend');
+      FocusManager.instance.primaryFocus?.unfocus();
+      await tester.pumpAndSettle();
+    case 'settings':
+      await tap(find.byIcon(Icons.tune));
     default:
       throw ArgumentError(scene);
   }
+  verifyScene(tester, scene);
 }
 
-void fillSearch() {
-  final field = elementOf<EditableText>().widget as EditableText;
-  field.controller.text = 'Weekend';
-  field.onChanged!('Weekend');
-  field.focusNode.unfocus();
-}
-
-bool sceneVisible(String scene) {
-  final expected = switch (scene) {
-    'dashboard' => 'Capture something',
-    'note' => 'Weekend in Portland',
-    'checklists' => 'New list',
-    'checklist' => 'Train tickets',
-    'categories' => 'Personal',
-    'search' => 'Weekend packing list',
-    'settings' => 'Dark mode',
+void verifyScene(WidgetTester tester, String scene) {
+  final (screen, label) = switch (scene) {
+    'dashboard' => (app.Library, 'Capture something'),
+    'note' => (app.Editor, 'Weekend in Portland'),
+    'checklists' => (app.Library, 'New list'),
+    'checklist' => (app.Editor, 'Train tickets'),
+    'categories' => (app.Categories, 'Personal'),
+    'search' => (app.Library, 'Weekend packing list'),
+    'settings' => (app.Settings, 'Dark mode'),
     _ => throw ArgumentError(scene),
   };
-  bool match = false;
-  bool query = false;
-  void visit(Element e) {
-    final widget = e.widget;
-    if (widget is Offstage && widget.offstage) return;
-    final text = switch (widget) {
-      Text t => t.data,
-      EditableText t => t.controller.text,
-      _ => null,
-    };
-    if (text == expected || text == 'Weekend') {
-      if (scene == 'categories' &&
-          e.findAncestorWidgetOfExactType<app.Categories>() == null)
-        return;
-      final box = e.findRenderObject();
-      if (box is RenderBox &&
-          box.attached &&
-          box.hasSize &&
-          !box.size.isEmpty &&
-          (box.localToGlobal(Offset.zero) & box.size).overlaps(
-            Offset.zero & MediaQuery.sizeOf(e),
-          ) &&
-          ModalRoute.isCurrentOf(e) == true) {
-        if (text == expected && (scene != 'note' || widget is EditableText))
-          match = true;
-        if (widget is EditableText &&
-            text == 'Weekend' &&
-            !widget.focusNode.hasFocus)
-          query = true;
-      }
-    }
-    e.visitChildren(visit);
-  }
-
-  visit(WidgetsBinding.instance.rootElement!);
-  return match && (scene != 'search' || query);
-}
-
-Future<void> settle(String scene) async {
-  final binding = WidgetsBinding.instance;
-  var stable = 0;
-  final elapsed = Stopwatch()..start();
-  while (stable < 3) {
-    await binding.endOfFrame;
-    if (elapsed.elapsed > const Duration(seconds: 15)) {
-      throw StateError('Scene did not settle: $scene');
-    }
-    final ready =
-        binding.transientCallbackCount == 0 &&
-        binding.platformDispatcher.views.first.viewInsets.bottom == 0 &&
-        sceneVisible(scene);
-    stable = ready ? stable + 1 : 0;
-  }
-}
-
-Future<void> renderScene(String scene) async {
-  final binding = WidgetsBinding.instance;
-  await settle('dashboard');
-  selectScene(scene);
-  if (scene == 'search') {
-    await binding.endOfFrame;
-    fillSearch();
-  }
-  await settle(scene);
-}
-
-({String scene, String token, File marker}) readRequest(
-  Map<String, String> env,
-  void Function(String) log,
-) {
-  final home = env['HOME'];
-  final dir = env['QN_DIR'] ?? '$home/Documents';
-  log(
-    'home=$home tmp=${Directory.systemTemp.path} dir=$dir '
-    'scene=${env["QN_SCENE"]} token=${env["QN_TOKEN"]}',
+  final target = find.descendant(
+    of: find.byType(screen),
+    matching: find.text(label),
   );
-  final request = File('$dir/qn-request').readAsLinesSync();
-  final scene = request.first;
-  final token = request.last;
-  if (request.length != 2 ||
-      !scenes.contains(scene) ||
-      !RegExp(r'^[a-f0-9]{32}$').hasMatch(token)) {
-    throw FormatException('Invalid simulator request');
-  }
-  final marker = File('$dir/qn-$token');
-  if ((env['QN_SCENE'] ?? scene) != scene ||
-      (env['QN_TOKEN'] ?? token) != token) {
-    throw StateError('Environment does not match sandbox request');
-  }
-  return (scene: scene, token: token, marker: marker);
-}
-
-void writeSignal(File file, String state) {
-  final staging = File('${file.path}.part');
-  staging.writeAsStringSync(state, flush: true);
-  staging.renameSync(file.path);
-}
-
-Future<void> main() async {
-  void log(String line) => print('QN[$pid] $line');
-  log('entry');
-  File? marker;
-  var failed = false;
-  void signal(String state) {
-    writeSignal(marker!, state);
-    log(state);
-  }
-
-  void fail(Object error, StackTrace? stack) {
-    failed = true;
-    log('ERROR $error\n$stack');
-    if (marker != null) {
-      try {
-        signal('ERROR $error');
-      } catch (e) {
-        log('marker write failed: $e');
-      }
-    }
-  }
-
-  try {
-    final binding = WidgetsFlutterBinding.ensureInitialized();
-    final report = FlutterError.onError;
-    FlutterError.onError = (details) {
-      fail(details.exception, details.stack);
-      report?.call(details);
-    };
-    binding.platformDispatcher.onError = (error, stack) {
-      fail(error, stack);
-      return true;
-    };
-    final env = Platform.environment;
-    final request = readRequest(env, log);
-    final (scene, token) = (request.scene, request.token);
-    marker = request.marker;
-    signal('START $scene $token');
-    app.store = Store(examples(), (_) async {});
-    runApp(const app.NotesApp());
-    await binding.waitUntilFirstFrameRasterized.timeout(
-      const Duration(seconds: 20),
+  expect(target, findsOneWidget, reason: scene);
+  final context = tester.element(target);
+  expect(ModalRoute.of(context)?.isCurrent, isTrue);
+  expect(
+    (Offset.zero & MediaQuery.sizeOf(context)).contains(
+      tester.getCenter(target),
+    ),
+    isTrue,
+  );
+  expect(tester.view.viewInsets.bottom, 0);
+  expect(find.byType(ErrorWidget), findsNothing);
+  if (scene == 'search') {
+    expect(find.text('Weekend'), findsOneWidget);
+    expect(find.text('Kitchen shelves'), findsNothing);
+    expect(
+      tester.widget<EditableText>(find.byType(EditableText)).focusNode.hasFocus,
+      isFalse,
     );
-    log('first frame rasterized');
-    await renderScene(scene);
-    if (!failed) signal('READY $scene $token');
-  } catch (error, stack) {
-    fail(error, stack);
   }
 }
+
+String filename(String scene) =>
+    '${(scenes.indexOf(scene) + 1).toString().padLeft(2, '0')}-$scene';

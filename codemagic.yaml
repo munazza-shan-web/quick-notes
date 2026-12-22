@@ -5,20 +5,22 @@ workflows:
     max_build_duration: 60
     environment:
       flutter: 3.47.7
-      xcode: latest
+      xcode: "16.4"
       cocoapods: default
     scripts:
-      - name: Check screenshot scenes
+      - name: Validate screenshot tests
         script: |
-          set -e
+          set -eo pipefail
+          mkdir -p screenshots/diagnostics
+          exec > >(tee screenshots/diagnostics/checks.log) 2>&1
           python3 -B tool/test_capture_ios.py
           flutter pub get
           flutter analyze --no-pub
           flutter test --no-pub
-      - name: Build unsigned simulator app with sample data
-        script: flutter build ios --simulator --debug --no-pub --target=tool/screenshots.dart
-      - name: Capture and validate original simulator PNGs
-        script: python3 -u tool/capture_ios.py
+      - name: Drive Flutter integration tests on iOS 18.5
+        script: |
+          set -eo pipefail
+          python3 -u tool/capture_ios.py 2>&1 | tee screenshots/diagnostics/capture.log
     artifacts:
       - screenshots/iphone-16-pro-max/*.png
       - screenshots/ipad-pro-13/*.png
