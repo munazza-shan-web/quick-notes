@@ -13,7 +13,8 @@ part 'library.dart';
 part 'editor.dart';
 part 'settings.dart';
 
-const brand = 'QuickNotes',
+const brand = 'Notezy',
+    storeName = '$brand: Quick Notes',
     author = 'Center for Design Institute',
     version = '1.0.0';
 const pages = ['Home', 'Notes', 'Checklists', 'Settings'];
@@ -275,7 +276,7 @@ class Welcome extends StatelessWidget {
                 ),
                 const SizedBox(height: 18),
                 const Text(
-                  'Capture a thought or tick off a list. Everything stays on this device until you share it. Make a backup in Settings before switching phones.',
+                  'Capture a thought or tick off a list in $brand. Everything stays on this device until you share it. Make a backup in Settings before switching phones.',
                   textAlign: TextAlign.center,
                 ),
                 const SizedBox(height: 32),

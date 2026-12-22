@@ -4,8 +4,11 @@ import 'package:quick_notes/main.dart';
 
 void main() {
   testWidgets('About exposes official pages and offline help', (tester) async {
-    await tester.pumpWidget(const MaterialApp(home: Info('About us')));
+    await tester.pumpWidget(const MaterialApp(home: Info('About Notezy')));
     await tester.pumpAndSettle();
+    expect(information.first, 'About Notezy');
+    expect(find.text('Notezy'), findsOneWidget);
+    expect(find.text('App Store: Notezy: Quick Notes'), findsOneWidget);
     const pages = {
       'Privacy Policy': 'https://appsubmit.io/a/quicknotesbyus/privacy',
       'Terms of Use': 'https://appsubmit.io/a/quicknotesbyus/terms',

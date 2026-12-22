@@ -1,16 +1,16 @@
-QuickNotesByUs (QuickNotes)
+Notezy
 Publisher: Center for Design Institute
 Effective December 21, 2026
 
 What stays on your device
 
-QuickNotes works offline without an account. It stores your notes, checklists, categories and settings in a local SQLite database on iOS and Android. The browser version uses local browser storage. The app does not send your library to us. This release has no advertising, tracking, analytics or third-party crash reporting.
+Notezy works offline without an account. It stores your notes, checklists, categories and settings in a local SQLite database on iOS and Android. The browser version uses local browser storage. The app does not send your library to us. This release has no advertising, tracking, analytics or third-party crash reporting.
 
 Backups and sharing
 
-You choose when to export a note, create a JSON backup, copy text or share it with another app. A backup includes preferences and all entries, even archived and recently deleted items. Exports are unencrypted. Keep them in a private location. QuickNotes adds no separate password or encryption to the local database.
+You choose when to export a note, create a JSON backup, copy text or share it with another app. A backup includes preferences and all entries, even archived and recently deleted items. Exports are unencrypted. Keep them in a private location. Notezy adds no separate password or encryption to the local database.
 
-Device backups, cloud file providers, keyboards, the clipboard and apps you choose may store or sync information under their own policies. QuickNotes does not run a cloud sync service.
+Device backups, cloud file providers, keyboards, the clipboard and apps you choose may store or sync information under their own policies. Notezy does not run a cloud sync service.
 
 Your choices
 
@@ -20,7 +20,7 @@ Websites and support
 
 Opening an official link connects your browser to AppSubmit. AppSubmit counts website visits without cookies using the referring site, approximate country from your time zone and device type. The app does not attach your notes or backups. If you submit the support form, your email address and message go to support so we can reply. Avoid including private notes.
 
-Open Settings > About us for the online policy and support form.
+Open Settings > About Notezy for the online policy and support form.
 
 https://appsubmit.io/a/quicknotesbyus/privacy
 https://appsubmit.io/a/quicknotesbyus/support

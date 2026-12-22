@@ -33,10 +33,12 @@ void main() {
     store = Store(Journal()..haptics = false, (_) async {});
     await t.pumpWidget(const NotesApp());
     await t.pumpAndSettle();
-await t.ensureVisible(find.text('Skip'));
-await t.pumpAndSettle();
-await t.tap(find.text('Skip'));
-await t.pumpAndSettle();    await t.pumpAndSettle();
+    expect(find.textContaining('in Notezy.'), findsOneWidget);
+    await t.ensureVisible(find.text('Skip'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Skip'));
+    await t.pumpAndSettle();
+    expect(find.text('Notezy'), findsOneWidget);
     await t.tap(find.text('Note'));
     await t.pumpAndSettle();
     await t.enterText(find.byType(TextFormField).first, 'Trip');

@@ -3,9 +3,9 @@ part of 'main.dart';
 bool busy = false;
 
 const information = [
-  'About us',
-  'Privacy policy',
-  'Terms and conditions',
+  'About $brand',
+  'Privacy Policy (offline)',
+  'Terms of Use (offline)',
   'Contact us',
 ];
 Widget link(
@@ -33,7 +33,7 @@ class _Settings extends State<Settings> {
     try {
       if (!importing) {
         if (await exportFile(
-              'quick-notes-${DateTime.now().millisecondsSinceEpoch}.json',
+              'notezy-${DateTime.now().millisecondsSinceEpoch}.json',
               book.encode(),
             ) &&
             mounted)
@@ -59,7 +59,7 @@ class _Settings extends State<Settings> {
     } catch (_) {
       toast(
         importing
-            ? 'Cannot read a valid Quick Notes backup. No changes made.'
+            ? 'Cannot read a valid $brand backup. No changes made.'
             : 'Backup failed. Check available storage.',
       );
     } finally {
@@ -193,7 +193,7 @@ class Info extends StatelessWidget {
               Center(child: logo()),
               heading(brand),
               if (about || contact) ...[
-                const Text('App Store: QuickNotesByUs'),
+                const Text('App Store: $storeName'),
                 const Text('Version $version · $author'),
                 if (about) ...[
                   const SizedBox(height: 20),

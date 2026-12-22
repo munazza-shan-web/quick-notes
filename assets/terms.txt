@@ -1,9 +1,9 @@
-QuickNotesByUs by Center for Design Institute
+Notezy by Center for Design Institute
 Last updated 21 December 2026
 
-Using QuickNotes
+Using Notezy
 
-Using this app means you agree to the Terms of Use. Center for Design Institute grants you a personal licence to use QuickNotes on devices you own or control. Use it lawfully. Do not bypass its security, copy or resell the app, or interfere with anyone else's use.
+Using this app means you agree to the Terms of Use. Center for Design Institute grants you a personal licence to use Notezy on devices you own or control. Use it lawfully. Do not bypass its security, copy or resell the app, or interfere with anyone else's use.
 
 Availability and liability
 
@@ -15,7 +15,7 @@ You may stop using the app whenever you wish. We may suspend access for a breach
 
 Full terms and support
 
-Open Settings > About us for the current Terms of Use, Privacy Policy and Support form.
+Open Settings > About Notezy for the current Terms of Use, Privacy Policy and Support form.
 
 https://appsubmit.io/a/quicknotesbyus/terms
 https://appsubmit.io/a/quicknotesbyus/support

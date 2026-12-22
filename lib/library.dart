@@ -40,7 +40,7 @@ class _Library extends State<Library> {
       return Scaffold(
         appBar: AppBar(
           title: Text(
-            home ? 'Quick Notes' : page,
+            home ? brand : page,
             style: const TextStyle(fontWeight: FontWeight.bold),
           ),
           actions: [
