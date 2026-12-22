@@ -56,6 +56,79 @@ def verify(path, expected):
     return f"{path.relative_to(OUT)} {size[0]} x {size[1]}"
 
 
+def wait_ready(process, marker, scene, token, log, timeout=60):
+    deadline = time.monotonic() + timeout
+    last = None
+    while time.monotonic() < deadline:
+        if process.poll() is not None:
+            raise RuntimeError(f"{scene}: simulator console exited ({process.returncode})")
+        if marker.is_file():
+            state = marker.read_text()
+            if state != last:
+                print(scene, state)
+                last = state
+            if state.startswith("ERROR"):
+                raise RuntimeError(state)
+            if state == f"READY {scene} {token}":
+                return
+        if "] ERROR " in log.read_text(errors="replace"):
+            raise RuntimeError(f"{scene}: Flutter reported an error, see {log}")
+        time.sleep(0.25)
+    raise TimeoutError(f"{scene}: no ready signal at {marker}, last state={last!r}")
+
+
+def diagnose(udid, prefix, log, error):
+    print(error, log.read_text(errors="replace")[-5000:])
+    try:
+        sim("io", udid, "screenshot", "--type=png", str(prefix.with_suffix(".png")), timeout=15)
+    except (OSError, subprocess.SubprocessError) as exc:
+        print("Diagnostic capture failed:", exc)
+    try:
+        events = sim("spawn", udid, "log", "show", "--last", "2m", "--style", "compact",
+                     "--predicate", 'process == "Runner" OR eventMessage CONTAINS "com.quicknotes.mobileapp"',
+                     timeout=25)
+        prefix.with_suffix(".system.log").write_text(events)
+    except (OSError, subprocess.SubprocessError) as exc:
+        print("Simulator log unavailable:", exc)
+
+
+def capture_scene(udid, bundle, path, size, scene):
+    # Resolve the installed app's data sandbox, never the .app bundle or host temp.
+    directory = Path(sim("get_app_container", udid, bundle, "data")) / "Documents"
+    directory.mkdir(exist_ok=True)
+    token = uuid.uuid4().hex
+    marker = directory / ("qn-" + token)
+    (directory / "qn-request").write_text(f"{scene}\n{token}\n")
+    env = dict(os.environ, SIMCTL_CHILD_QN_SCENE=scene, SIMCTL_CHILD_QN_TOKEN=token,
+               SIMCTL_CHILD_QN_DIR=str(directory))
+    prefix = (OUT / "diagnostics" / f"{path.parent.name}-{scene}").resolve()
+    prefix.parent.mkdir(parents=True, exist_ok=True)
+    log = prefix.with_suffix(".log")
+    print(f"Launching {scene} on {udid}, marker={marker}")
+    with log.open("w") as output:
+        process = subprocess.Popen(
+            ["xcrun", "simctl", "launch", "--console", "--terminate-running-process", udid, bundle],
+            env=env, stdout=output, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
+        )
+        try:
+            wait_ready(process, marker, scene, token, log)
+            time.sleep(0.5)  # Allow the simulator compositor to present the confirmed frame.
+            wait_ready(process, marker, scene, token, log, timeout=1)
+            sim("io", udid, "screenshot", "--type=png", "--mask=ignored", str(path.resolve()))
+            print(verify(path, size))
+        except Exception as exc:
+            diagnose(udid, prefix, log, exc)
+            raise
+        finally:
+            if process.poll() is None:
+                subprocess.run(["xcrun", "simctl", "terminate", udid, bundle], check=False)
+                try:
+                    process.wait(timeout=5)
+                except subprocess.TimeoutExpired:
+                    process.kill()
+                    process.wait()
+
+
 def capture(bundle, model, folder, size):
     udid = create(model)
     try:
@@ -65,24 +138,11 @@ def capture(bundle, model, folder, size):
         sim("status_bar", udid, "override", "--time", "9:41", "--batteryLevel", "100",
             "--batteryState", "charged", "--wifiBars", "3")
         sim("install", udid, str(APP.resolve()))
-        container = Path(sim("get_app_container", udid, bundle, "data"))
         directory = OUT / folder
         directory.mkdir(parents=True, exist_ok=True)
         for index, scene in enumerate(SCENES, 1):
-            token = uuid.uuid4().hex
-            marker = container / "tmp" / ("qn-" + token)
-            env = dict(os.environ, SIMCTL_CHILD_QN_SCENE=scene, SIMCTL_CHILD_QN_TOKEN=token)
-            print(sim("launch", "--terminate-running-process", udid, bundle, env=env))
-            for _ in range(240):
-                if marker.is_file() and marker.read_text() == scene:
-                    break
-                time.sleep(0.25)
-            else:
-                raise TimeoutError(f"{model}: Flutter did not confirm {scene} at {marker}")
-            time.sleep(0.5)
             path = directory / f"{index:02d}-{scene}.png"
-            sim("io", udid, "screenshot", "--type=png", "--mask=ignored", str(path.resolve()))
-            print(verify(path, size))
+            capture_scene(udid, bundle, path, size, scene)
     finally:
         # Only clean up this run's newly created simulator.
         for action in ("shutdown", "delete"):

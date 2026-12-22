@@ -11,6 +11,7 @@ workflows:
       - name: Check screenshot scenes
         script: |
           set -e
+          python3 -B tool/test_capture_ios.py
           flutter pub get
           flutter analyze --no-pub
           flutter test --no-pub
@@ -19,6 +20,8 @@ workflows:
       - name: Capture and validate original simulator PNGs
         script: python3 -u tool/capture_ios.py
     artifacts:
-      - screenshots/*/*.png
+      - screenshots/iphone-16-pro-max/*.png
+      - screenshots/ipad-pro-13/*.png
+      - screenshots/diagnostics/*
       - screenshots/dimensions.txt
       - screenshots/QuickNotes-screenshots.zip

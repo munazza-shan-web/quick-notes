@@ -37,3 +37,19 @@ python3 -u tool/capture_ios.py
 Check the seven 1320 x 2868 phone PNGs and seven 2064 x 2752 tablet PNGs
 under `screenshots/`. Review them for unexpected system dialogs before use.
 There is no publishing step.
+
+## Troubleshooting a failed capture
+
+Open the diagnostics artifacts for the affected device and scene. The console
+log should show the Dart entry point, process ID, resolved directory, scene,
+token, START, first rasterized frame and READY. The script sends the scene,
+token and Documents path through SIMCTL_CHILD_ environment variables and
+also writes a request in the installed app's data container. Flutter checks
+the request against any supplied values before acknowledging it.
+
+If the process exits or the scene does not render, the workflow attempts
+to save a separate diagnostic PNG and simulator system log before teardown.
+A START without READY points to a Flutter startup or scene problem. No entry
+log suggests checking the native launch and build target first. Diagnostic
+files are excluded from the App Store ZIP. Run the host protocol tests with
+`python3 -B tool/test_capture_ios.py` without booting a simulator.
